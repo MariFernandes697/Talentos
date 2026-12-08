@@ -1,0 +1,346 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JInternalFrame.java to edit this template
+ */
+package views;
+
+/**
+ *
+ * @author Marianna Fernandes
+ */
+import java.util.ArrayList;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
+import model.bean.Candidato;
+import model.bean.ProcessoSeletivo;
+import model.bean.PsCandidato;
+import model.bean.Vaga;
+import model.dao.CandidatoDAO;
+import model.dao.ProcessoSeletivoDAO;
+import model.dao.PsCandidatoDAO;
+public class TelaCandidatura extends javax.swing.JInternalFrame {
+    private Candidato candidatoAtual;
+
+    private ArrayList<ProcessoSeletivo> processosAbertos = new ArrayList<>();
+
+    /**
+     * Creates new form TelaCandidatar
+     */
+    public TelaCandidatura() {
+        initComponents();
+
+        btnCandidatar.setEnabled(false);
+
+        tblVagas.setDefaultEditor(Object.class, null);
+        tblVagas.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+
+    }
+    private void buscarCandidato() {
+
+    String cpfDigitado = txtCpf.getText().replaceAll("\\D", "");
+
+    if (cpfDigitado.isEmpty()) {
+        JOptionPane.showMessageDialog(this,
+                "Informe o CPF do candidato!");
+        return;
+    }
+
+    CandidatoDAO dao = new CandidatoDAO();
+
+    candidatoAtual = null;
+
+    for (Candidato c : dao.read()) {
+
+        if (c.getCpf() != null) {
+
+            String cpfCadastrado = c.getCpf().replaceAll("\\D", "");
+
+            if (cpfDigitado.equals(cpfCadastrado)) {
+                candidatoAtual = c;
+                break;
+            }
+        }
+    }
+
+    if (candidatoAtual == null) {
+
+        JOptionPane.showMessageDialog(this,
+                "Candidato não encontrado! Verifique o CPF cadastrado.");
+
+        limparTabela();
+        btnCandidatar.setEnabled(false);
+        return;
+    }
+
+    JOptionPane.showMessageDialog(this,
+            "Candidato encontrado: " + candidatoAtual.getNome());
+
+    carregarProcessosAbertos();
+}
+
+private void carregarProcessosAbertos() {
+
+    DefaultTableModel modelo =
+            (DefaultTableModel) tblVagas.getModel();
+
+    modelo.setRowCount(0);
+
+    processosAbertos.clear();
+
+    ProcessoSeletivoDAO dao = new ProcessoSeletivoDAO();
+
+    processosAbertos = dao.readAbertos();
+
+    for (ProcessoSeletivo p : processosAbertos) {
+
+        Vaga v = p.getVaga();
+
+        if (v != null) {
+
+            String empresa = "";
+            String setor = "";
+
+            if (v.getEmpresa() != null) {
+                empresa = v.getEmpresa().getRazaoSocial();
+                setor = v.getEmpresa().getSetor();
+            }
+
+            modelo.addRow(new Object[]{
+                v.getTitulo(),
+                empresa,
+                setor,
+                String.format("R$ %.2f", v.getSalario())
+            });
+        }
+    }
+
+    btnCandidatar.setEnabled(!processosAbertos.isEmpty());
+
+    if (processosAbertos.isEmpty()) {
+        JOptionPane.showMessageDialog(this,
+                "Não existem processos seletivos abertos no momento.");
+    }
+}
+private void limparTabela() {
+
+    DefaultTableModel modelo =
+            (DefaultTableModel) tblVagas.getModel();
+
+    modelo.setRowCount(0);
+
+    processosAbertos.clear();
+}
+private void candidatar() {
+
+    if (candidatoAtual == null) {
+        JOptionPane.showMessageDialog(this,
+                "Primeiro, busque um candidato pelo CPF!");
+        return;
+    }
+
+    int linha = tblVagas.getSelectedRow();
+
+    if (linha == -1) {
+        JOptionPane.showMessageDialog(this,
+                "Selecione uma vaga para se candidatar!");
+        return;
+    }
+
+    ProcessoSeletivo processo = processosAbertos.get(linha);
+
+    PsCandidatoDAO dao = new PsCandidatoDAO();
+
+    if (dao.existeCandidatura(
+            candidatoAtual.getIdCandidato(),
+            processo.getIdProcessoSeletivo())) {
+
+        JOptionPane.showMessageDialog(this,
+                "Você já está inscrito neste processo seletivo!");
+        return;
+    }
+
+    int opcao = JOptionPane.showConfirmDialog(
+            this,
+            "Deseja enviar sua candidatura utilizando seus dados "
+            + "e currículo já cadastrados?",
+            "Confirmar candidatura",
+            JOptionPane.YES_NO_OPTION
+    );
+
+    if (opcao == JOptionPane.YES_OPTION) {
+
+        PsCandidato pc = new PsCandidato();
+
+        pc.setCandidato(candidatoAtual);
+        pc.setProcessoSeletivo(processo);
+
+        boolean sucesso = dao.create(pc);
+
+        if (sucesso) {
+            JOptionPane.showMessageDialog(this,
+                    "Candidatura realizada com sucesso!");
+
+            carregarProcessosAbertos();
+        }
+    }
+}
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPanel1 = new javax.swing.JPanel();
+        jLabel1 = new javax.swing.JLabel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tblVagas = new javax.swing.JTable();
+        btnBuscarCandidato = new javax.swing.JButton();
+        txtCpf = new javax.swing.JTextField();
+        jLabel2 = new javax.swing.JLabel();
+        btnCandidatar = new javax.swing.JButton();
+        jLabel3 = new javax.swing.JLabel();
+        btnFiltrarPreferencia = new javax.swing.JButton();
+        btnFechar = new javax.swing.JButton();
+
+        jPanel1.setBorder(javax.swing.BorderFactory.createTitledBorder("Vagas Disponíveis"));
+
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel1.setText("Vagas Disponíveis");
+        jLabel1.setAlignmentX(0.5F);
+
+        tblVagas.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null}
+            },
+            new String [] {
+                "Vaga", "Empresa", "Setor", "Salário"
+            }
+        ));
+        jScrollPane1.setViewportView(tblVagas);
+
+        btnBuscarCandidato.setText("Buscar Candidato");
+        btnBuscarCandidato.addActionListener(this::btnBuscarCandidatoActionPerformed);
+
+        jLabel2.setText("CPF");
+
+        btnCandidatar.setText("Candidatar-se");
+        btnCandidatar.addActionListener(this::btnCandidatarActionPerformed);
+
+        jLabel3.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        jLabel3.setText("Filtrar vagas com base em suas preferências");
+
+        btnFiltrarPreferencia.setText("Filtrar");
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                        .addGap(0, 0, Short.MAX_VALUE)
+                        .addComponent(btnCandidatar))
+                    .addGroup(jPanel1Layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                            .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 400, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGroup(jPanel1Layout.createSequentialGroup()
+                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                                    .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 162, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addGroup(jPanel1Layout.createSequentialGroup()
+                                        .addComponent(jLabel2)
+                                        .addGap(18, 18, 18)
+                                        .addComponent(txtCpf, javax.swing.GroupLayout.PREFERRED_SIZE, 222, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                    .addComponent(jLabel3))
+                                .addGap(18, 18, 18)
+                                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                    .addComponent(btnBuscarCandidato, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                    .addComponent(btnFiltrarPreferencia, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                        .addGap(0, 1, Short.MAX_VALUE)))
+                .addContainerGap())
+        );
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGap(18, 18, 18)
+                .addComponent(jLabel1)
+                .addGap(32, 32, 32)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(txtCpf, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel2)
+                    .addComponent(btnBuscarCandidato))
+                .addGap(18, 18, 18)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel3)
+                    .addComponent(btnFiltrarPreferencia))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 263, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addComponent(btnCandidatar)
+                .addGap(147, 147, 147))
+        );
+
+        btnFechar.setText("Fechar");
+        btnFechar.addActionListener(this::btnFecharActionPerformed);
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                        .addGap(0, 0, Short.MAX_VALUE)
+                        .addComponent(btnFechar)))
+                .addContainerGap())
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, 490, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addComponent(btnFechar)
+                .addGap(0, 17, Short.MAX_VALUE))
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnBuscarCandidatoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBuscarCandidatoActionPerformed
+        // TODO add your handling code here:
+        buscarCandidato();
+    }//GEN-LAST:event_btnBuscarCandidatoActionPerformed
+
+    private void btnCandidatarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCandidatarActionPerformed
+        // TODO add your handling code here:
+        candidatar();
+    }//GEN-LAST:event_btnCandidatarActionPerformed
+
+    private void btnFecharActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFecharActionPerformed
+        // TODO add your handling code here:
+        this.dispose();
+    }//GEN-LAST:event_btnFecharActionPerformed
+
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnBuscarCandidato;
+    private javax.swing.JButton btnCandidatar;
+    private javax.swing.JButton btnFechar;
+    private javax.swing.JButton btnFiltrarPreferencia;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JTable tblVagas;
+    private javax.swing.JTextField txtCpf;
+    // End of variables declaration//GEN-END:variables
+}
